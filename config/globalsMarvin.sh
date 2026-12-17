@@ -8,6 +8,9 @@
 # load script modules if necessary
 . $SERA_PATH/config/modules_marvin.sh
 
+# Folders mounted into the singularity/apptainer containers
+export SERA_BIND="-B /data -B /scratch -B /opt -B /beegfs-storage -B /projects";
+
 # paths to softwares
 export ROOT_PATH_JSNPMANIA="/projects/wp1/software/jSNPmania-0.0.7-SNAPSHOT-amplicons_v4";
 export DOWNLOAD2FASTA="$SERA_PATH/bin/perlscript/download2fasta_moriarty.pl";
@@ -56,6 +59,9 @@ export GENOME_REF="/data/ref_genomes/hg19/bwa/BWA_0.7.10_refseq/hg19.with.mt.fas
 
 # Reference genome sequence (fasta)
 export GENOME_FASTA_REF="/data/ref_genomes/hg19/bwa/BWA_0.7.10_refseq/hg19.with.mt.fasta"; # Aligner reference genome files
+
+# Reference used by GATK Mutect2/FilterMutectCalls (needs .fai and .dict); other sites fall back to GENOME_FASTA_REF
+export GATK_FASTA_REF="/data/ref_genomes/hg19/genome_fasta/hg19.with.mt.fasta";
 
 # Blast DB
 export BLAST_DB="/data/ref_genomes/hg19/blastdb/human_genomic";  # local hg 19

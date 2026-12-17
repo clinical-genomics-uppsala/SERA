@@ -9,6 +9,12 @@ elif [[ $GLOBALS = "MORIARTY" ]]; then
     
 elif [[ $GLOBALS = "MARVIN" ]]; then
     . $SERA_PATH/config/globalsMarvin.sh;
+
+elif [[ $GLOBALS = "MIARKA" ]]; then
+    . $SERA_PATH/config/globalsMIARKA.sh;
+
+elif [[ $GLOBALS = "BERK" ]]; then
+    . $SERA_PATH/config/globalsBERK.sh;
 else
     . $SERA_PATH/config/globalsProj.sh;
 fi
