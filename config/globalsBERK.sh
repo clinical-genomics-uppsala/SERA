@@ -13,8 +13,6 @@ export SNIC_TMP="${SNIC_TMP:-$ROOT_PATH/tmp}";
 export TMPDIR="${TMPDIR:-$SNIC_TMP}";
 mkdir -p "$SNIC_TMP";
 
-echo "\n\n-----------1-------------\n\n";
-
 # paths to softwares
 # jSNPmania and annovar run from inside the SERA image; ROOT_PATH_JSNPMANIA is only written to the log
 export ROOT_PATH_JSNPMANIA="/jSNPmania-0.0.7-SNAPSHOT-amplicons_v4";
@@ -22,8 +20,6 @@ export DOWNLOAD2FASTA="$SERA_PATH/bin/perlscript/download2fasta_moriarty.pl";
 export ROOT_PATH_ANNOVAR="/annovar/2015Mar22/bin";
 export ANNOVAR_MODULES="/berkscale/cgu/data/ref_data/annovar";
 export ANNOVAR_HUMANDB="/berkscale/cgu/data/ref_data/annovar/2015Mar22_20160706/annovar_humandb";
-
-echo "\n\n-----------2-------------\n\n";
 
 export SERA_SINGULARITY="/berkscale/cgu/bin/pipelines/wp1_haloplex-idt/singularity/gmsuppsala_sera_1.0.0.simg";
 export AMPLICONMAPPING_SINGULARITY="/berkscale/cgu/bin/pipelines/wp1_haloplex-idt/singularity/gmsuppsala_ampliconmapping_0.0.1.simg";
@@ -36,8 +32,6 @@ export MOSAIK_TMP=$TMPDIR;  # set to empty if not desirable
 # Include SLURM submit information: no account needed on berk
 export SERA_SLURM_PARTITION="cpu_high";
 SLURM_MISC_SETTINGS="";
-
-echo $SERA_SLURM_PARTITION;
 
 ###########################
 ### FILE LOCATIONS

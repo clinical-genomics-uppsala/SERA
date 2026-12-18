@@ -33,12 +33,10 @@ count=${#SAMPLEID_ARR_[@]};
 let NUMBEROFSAMPLES=count-1;
 
 
-## Include server-specific globals
-#if [[ "$SOFTWARE" = "SLURM" ]]; then
-#	. $SERA_PATH/config/globalsUppnex.sh;
-#else
-#	. $SERA_PATH/config/globalsSmaug.sh;
-#fi
+# Include server-specific globals (GLOBALS comes from the input file).
+# The submitter needs them for SERA_SLURM_PARTITION/SLURM_MISC_SETTINGS
+# and for the pipeline log below; each job loads them again.
+. $SERA_PATH/includes/load_modules.sh;
 
 # create files for logging
 if [[ ! -d "$ROOT_PATH/slurmOutput" && $SOFTWARE = "SLURM" ]]; then
