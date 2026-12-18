@@ -28,8 +28,19 @@ singularity build gmsuppsala_ampliconmapping_0.0.1.simg  docker-archive://gmsupp
 # Start pipeline
 
 ## Create input data
+`-g` selects the site config (`config/globals*.sh`: MARVIN, MIARKA, BERK, ...). The site-specific
+fastq and analysis folders are given with `--raw-path` and `--analysis-path` (normally by the site's start script).
+`--outbox-path` defaults to `<analysis-path>/OUTBOX/`.
 ```
-singularity run -B /beegfs-storage -B /projects -B /data -B /opt /beegfs-storage/projects/wp4/nobackup/singularity_cache/gmsuppsala_sera_1.0.0.simg python3 /home/patsm159/SERA/bin/pythonscript/createInputFile_moriarty.py -a klinik -g MARVIN -i /projects/wp1/nobackup/ngs/klinik/sample_files/2031/20310310_PS_index.csv -n annovar -p wp1 -refDir /data/ref_data/wp1/refFiles_20230123/refFiles
+singularity run -B /beegfs-storage -B /projects -B /data -B /opt /beegfs-storage/projects/wp4/nobackup/singularity_cache/gmsuppsala_sera_1.0.0.simg python3 /home/patsm159/SERA/bin/pythonscript/createInputFile.py -a <analysis> -g MARVIN -i /projects/wp1/nobackup/ngs/klinik/sample_files/2031/20310310_PS_index.csv -n annovar -p wp1 -refDir /data/ref_data/wp1/refFiles_20230123/refFiles --raw-path <fastq folder> --analysis-path <analysis folder>
+```
+
+Example on berk:
+```
+createInputFile.py -i <analysis>_index.csv -a <analysis> -g BERK -n annovar -p wp1 \
+    -refDir /berkscale/cgu/data/wp1_haloplex-idt/refFiles_20230306 \
+    --raw-path /berkscale/cgu/analysis/wp1_haloplex-idt/<analysis>/fastq \
+    --analysis-path /berkscale/cgu/analysis/wp1_haloplex-idt/<analysis>
 ```
 
 ## Run SERA

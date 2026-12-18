@@ -1,4 +1,4 @@
-#!/usr/bin/python2.7
+#!/bin/python3
 
 """
 
@@ -20,7 +20,11 @@ import module_locator
 parser = argparse.ArgumentParser(description = "This script creates a SERA input file from a file with sample name and barcode")
 parser.add_argument('-i', '--infile', help = 'Input file name', type = str, required = True)
 parser.add_argument('-p', '--project', help = 'Name of the project', type = str, required = True)
-parser.add_argument('-g', '--globals', help = 'Should the HOME or PROJ option be used', choices = ['HOME', 'PROJ', 'MORIARTY'], type = str, required = True)
+parser.add_argument('-g', '--globals', help = 'Which site config (config/globals*.sh) to use', choices = ['HOME', 'PROJ', 'MORIARTY', 'MARVIN', 'MIARKA', 'BERK'], type = str, required = True)
+parser.add_argument('-a', '--analysis', help = 'Analysis name.', required = True, type = str)
+parser.add_argument('--raw-path', dest = 'rawPath', help = 'Folder with the fastq files', type = str, required = True)
+parser.add_argument('--analysis-path', dest = 'analysisPath', help = 'Analysis folder, the inputFile is written here', type = str, required = True)
+parser.add_argument('--outbox-path', dest = 'outboxPath', help = 'OUTBOX folder. Default: <analysis-path>/OUTBOX/', type = str)
 parser.add_argument('-refDir', '--refDir', help = 'If a directory for reference files is given, they will be copied to the analysis folder', type = str)
 parser.add_argument('-n', '--normal', help = 'Name of normal sample to compare with.', type = str)
 parser.add_argument('-s', '--software', help = 'Queing system for', type = str, default = "SLURM")
@@ -41,7 +45,6 @@ parser.add_argument('-mutationFlags', '--mutationsFlags', help = 'Set parameters
 parser.add_argument('-mutationPlasmaFlags', '--mutationsPlasmaFlags', help = 'Set parameters for the filtering of all mutations both hotspots and others in plasma. Default: -minRD 30,300 -minVaf 0.001', type = str, default = " -minRD 30,300 -minVaf 0.001")
 parser.add_argument('-clinicalInfoFile', '--clinicalInfoFile', help = 'File with clinical hotspot and indel filenames per cancer type. If not wanted set to false! Default: clinicalCancerTypeFiles.txt', type = str, default = "clinicalCancerTypeFiles.txt")
 
-
 args = parser.parse_args()
 info = {}
 
@@ -61,14 +64,14 @@ if not args.clinicalInfoFile.lower() == "false":
     # Go through the cancer type file and add info about the corresponding files to a directory
     with open(ciFilePath, 'r') as cifile:
         for line in cifile:
-            if not re.match('$', line):  # If line is not empty start working
-                line = line.strip()
+            line = line.strip()
+            if line:  # If line is not empty start working
                 infoParts = line.split("=")
                 cancer = infoParts[1].lower()
                 clinicalInfo[cancer] = {}
 
                 # Retrieve file info for each cancer type and add to dictionary
-                for i in range (0, 4):
+                for i in range (0, 3):
                     line = next(cifile)
                     line = line.strip()
                     infoParts = line.split("=")
@@ -81,13 +84,15 @@ if not args.clinicalInfoFile.lower() == "false":
         if not cifile.closed:
             cifile.close()
 
-with open(args.infile, 'r') as infile:
+experiment = ""
+
+with open(args.infile, 'r', encoding="latin-1") as infile:
     count = 0
     # Go through the file line by line
     for line in infile:
         # Check so the line isn't empty or starts with ##
 
-        if not re.match('^##', line) and not re.match('$', line) and not re.match('^Experiment', line):
+        if not re.match('^##', line) and not re.match('$', line) and not re.match('^[Ee]xperiment', line):
             count += 1
             line = line.rstrip('\r\n')  # Remove new line character
             splitPattern = '\t'
@@ -98,6 +103,7 @@ with open(args.infile, 'r') as infile:
             lineSplit = line.split(splitPattern)  # Split line by tab
             sample = lineSplit[1]
 
+            experiment = lineSplit[0]
             info[sample] = {}
             info[sample]['exp'] = lineSplit[0]
             info[sample]['sNummer'] = "S" + str(count)
@@ -109,7 +115,6 @@ with open(args.infile, 'r') as infile:
             info[sample]['method'] = lineSplit[7].lower().strip()
             info[sample]['type'] = lineSplit[8].lower().strip()
             info[sample]['tissue'] = lineSplit[9].lower().strip()
-
 
             if info[sample]['cutadapt'] == "":
                 info[sample]['cutadapt'] = "false"
@@ -204,6 +209,27 @@ with open(args.infile, 'r') as infile:
                         info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["gist"]['background']
 
                 # ## OVARIAL
+                elif info[sample]['tissue'] == "ovarial" or info[sample]['tissue'] == "ovarian" or info[sample]['tissue'] == "ovary" :
+                    info[sample]['tissue'] = "ovarial"
+                    # If the given hotspot file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["ovarial"]['hotspot']):
+                        info[sample]['hotspot'] = "false"
+                    else:
+                        info[sample]['hotspot'] = "$FILE_PATH/refFiles/" + clinicalInfo["ovarial"]['hotspot']
+
+                    # If the given amplification file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["ovarial"]['amplification']):
+                        info[sample]['amplification'] = "false"
+                    else:
+                        info[sample]['amplification'] = "$FILE_PATH/refFiles/" + clinicalInfo["ovarial"]['amplification']
+
+                    # If the given background file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["ovarial"]['background']):
+                        info[sample]['background'] = "false"
+                    else:
+                        info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["ovarial"]['background']
+
+                # ## PROSTATA
                 elif info[sample]['tissue'] == "prostata":
                     # If the given hotspot file name is false keep it otherwise add file path
                     if re.match("false", clinicalInfo["prostata"]['hotspot']):
@@ -243,9 +269,73 @@ with open(args.infile, 'r') as infile:
                         info[sample]['background'] = "false"
                     else:
                         info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["melanom"]['background']
+ 
+                # ## MTC                                                                                                                                      
+                elif info[sample]['tissue'] == "mtc":
+                    info[sample]['tissue'] = "mtc"
+                    # If the given hotspot file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['hotspot']):
+                        info[sample]['hotspot'] = "false"
+                    else:
+                        info[sample]['hotspot'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['hotspot']
+
+                    # If the given amplification file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['amplification']):
+                        info[sample]['amplification'] = "false"
+                    else:
+                        info[sample]['amplification'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['amplification']
+
+                    # If the given background file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['background']):
+                        info[sample]['background'] = "false"
+                    else:
+                        info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['background']
+
+                # ## MTC
+                elif info[sample]['tissue'] == "mtc":
+                    info[sample]['tissue'] = "mtc"
+                    # If the given hotspot file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['hotspot']):
+                        info[sample]['hotspot'] = "false"
+                    else:
+                        info[sample]['hotspot'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['hotspot']
+
+                    # If the given amplification file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['amplification']):
+                        info[sample]['amplification'] = "false"
+                    else:
+                        info[sample]['amplification'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['amplification']
+
+                    # If the given background file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["mtc"]['background']):
+                        info[sample]['background'] = "false"
+                    else:
+                        info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["mtc"]['background']
+
+                # ## BREAST
+                elif info[sample]['tissue'] == "breast" or info[sample]['tissue'] == "Breast":
+                    info[sample]['tissue'] = "breast"
+                    # If the given hotspot file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["breast"]['hotspot']):
+                        info[sample]['hotspot'] = "false"
+                    else:
+                        info[sample]['hotspot'] = "$FILE_PATH/refFiles/" + clinicalInfo["breast"]['hotspot']
+
+                    # If the given amplification file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["breast"]['amplification']):
+                        info[sample]['amplification'] = "false"
+                    else:
+                        info[sample]['amplification'] = "$FILE_PATH/refFiles/" + clinicalInfo["breast"]['amplification']
+
+                    # If the given background file name is false keep it otherwise add file path
+                    if re.match("false", clinicalInfo["breast"]['background']):
+                        info[sample]['background'] = "false"
+                    else:
+                        info[sample]['background'] = "$FILE_PATH/refFiles/" + clinicalInfo["breast"]['background']
+
 
                 else:
-                    print ("\nERROR: Unknown cancer type given in input file " + info[sample]['tissue'] + ", so far only lung, colon, GIST, melanoma, prostata and ovarial are supported!\n\n")
+                    print ("\nERROR: Unknown cancer type given in input file " + info[sample]['tissue'] + ", so far only lung, colon, GIST, MTC, melanoma, prostata and ovarial are supported!\n\n")
                     sys.exit()
             else:
                 info[sample]['hotspot'] = "false"
@@ -264,17 +354,24 @@ for sample in infoSort:
         count += 1
     else:
         expFolder += "-" + sample
+year = info[sample]['exp'][:4]
 
-rawPath = "/proj/" + args.project + "/private/" + info[sample]['exp'] + "_rawdata"
-filePath = "/proj/" + args.project + "/nobackup/private/" + info[sample]['exp']
+# Site-specific paths are given by the start script
+rawPath = args.rawPath
+filePath = args.analysisPath.rstrip("/")
+outboxPath = args.outboxPath or filePath + "/OUTBOX/"
 
 # Create folder if it doesn't exist and set permissions
+
 if not os.path.exists(rawPath):
-    os.makedirs(rawPath, 0774)
+    os.makedirs(rawPath, 0o774)
 
 # Create folder if it doesn't exist and set permissions
 if not os.path.exists(filePath):
-    os.makedirs(filePath, 0774)
+    os.makedirs(filePath, 0o774)
+
+if not os.path.exists(outboxPath):
+    os.makedirs(outboxPath, 0o774)
 
 # Check if a reference file dir is given, if so copy the files to refFiles in the analysis folder
 if args.refDir:
@@ -283,30 +380,20 @@ if args.refDir:
     refFilePath = filePath + "/refFiles"  # Setting output folder path
     # Check if the output folder exists, if not create and set permissions
     if not os.path.exists(refFilePath):
-        os.makedirs(refFilePath, 0774)
+        os.makedirs(refFilePath, 0o774)
     # Go through all files in the reference file dir
     for file_name in refDir_files:
         full_file_name = os.path.join(args.refDir, file_name)
         # Check that it is a file
-        if (os.path.isfile(full_file_name)):
-             destFile = refFilePath + "/" + file_name  # Set the destination file name
-             os.system("rsync -rlptD " + full_file_name + " " + destFile)  # Copy
-             if not re.match((oct(os.stat(destFile).st_mode & 0777)), "0664"):  # Check if the file has permission to read and write for all in the group
-                 os.chmod(destFile, 0664)  # If not change the permissions
+        if (os.path.isdir(full_file_name)):
+             destFile = refFilePath # Set the destination file name
+             os.system("rsync -rlpt " + full_file_name + "/ " + destFile + "/")  # Copy
+             #if not re.match((oct(os.stat(destFile).st_mode & 0o777)), "0o664"):  # Check if the file has permission to read and write for all in the group
+             #    os.chmod(destFile, 0o664)  # If not change the permissions
+
 
 new_format = re.compile(".+/([0-9]{8})_([A-Za-z0-9-]+)$")
 new_format_rerun = re.compile(".+/([0-9]{8})_([A-Za-z0-9-]+)_([0-9]+)")
-
-def extract_date_user_rerun(line):
-    result = new_format_rerun.match(line)
-    if result:
-        return result.group(1),result.group(2),True
-    result = new_format.match(line)
-    if result:
-        return result.group(1),result.group(2),False
-    raise Exception("Unable to parse input file for experiment name, user and rerun")
-
-(date, user, rerun) = extract_date_user_rerun(filePath)
 
 
 output = filePath + "/inputFile"
@@ -314,9 +401,10 @@ with (open(output, mode = 'w'))as outfile:
     outfile.write('################################\n### SEQUENCING-SPECIFIC SETTINGS\n################################\n\n# These settings are shared for all samples included in this analysis\n\n')
     outfile.write("SOFTWARE=\"" + args.software + "\";\n")
     outfile.write("UPPNEX_PROJECT_ID=\"" + args.project + "\";\n")
-    outfile.write("GLOBALS=\"" + args.globals + "\";\n")
     outfile.write("RAW_PATH=\"" + rawPath + "\";\n")
-    outfile.write("FILE_PATH=\"" + filePath + "\";\n")
+    outfile.write("FILE_PATH=\"" + filePath + "\";\n\n")
+    outfile.write("export GLOBALS=\"" + args.globals + "\";\n")
+    outfile.write("export OUTBOX_PATH=\"" + outboxPath + "\";\n")
     outfile.write("\nexport FILE_FORMAT=\"" + args.fileFormat + "\";\n")
     outfile.write("export READS=\"true\";\n")
     outfile.write("export MOLECULES=\"false\";\n")
@@ -343,6 +431,8 @@ with (open(output, mode = 'w'))as outfile:
 
     outfile.write('\n################################\n### SAMPLE SETTINGS\n################################\n\n')
 
+    import glob, os
+
     infoSort = sorted(info)
     for sample in infoSort:
         outfile.write("let COUNT=COUNT+1;\n")
@@ -350,8 +440,17 @@ with (open(output, mode = 'w'))as outfile:
         outfile.write ("BARCODE_I7_ARR_[${COUNT}]=\"" + info[sample]['barcodeI7'] + "\";\n")
         outfile.write ("BARCODE_I5_ARR_[${COUNT}]=\"" + info[sample]['barcodeI5'] + "\";\n")
         outfile.write ("CUTADAPT_PREFIX_ARR_[${COUNT}]=\"" + info[sample]['cutadapt'] + "\";\n")
-        outfile.write ("RAWDATA_PE1_ARR_[${COUNT}]=\"$RAW_PATH/" + sample + "_" + info[sample]['sNummer'] + "_L001_R1_001.fastq.gz" + "\";\n")
-        outfile.write ("RAWDATA_PE2_ARR_[${COUNT}]=\"$RAW_PATH/" + sample + "_" + info[sample]['sNummer'] + "_L001_R2_001.fastq.gz" + "\";\n")
+        
+        read1 = ['$RAW_PATH/' + os.path.basename(fastq_file) for fastq_file in glob.glob(rawPath + "/" + sample + "_S*_R1_001.fastq.gz")]
+        read1.sort()
+        read2 = ['$RAW_PATH/' + os.path.basename(fastq_file) for fastq_file in glob.glob(rawPath + "/" + sample + "_S*_R2_001.fastq.gz")]
+        read2.sort()
+        if len(read1) != len(read2):
+            raise Exception("Different number of reads found: " + ",".join(read1) + " " + ",".join(read2))
+        if len(read1) == 0:
+            raise Exception("No fastq files found!!!")
+        outfile.write ("RAWDATA_PE1_ARR_[${COUNT}]=\"" + " ".join(read1) + "\";\n")
+        outfile.write ("RAWDATA_PE2_ARR_[${COUNT}]=\"" + " ".join(read2) + "\";\n")
         outfile.write ("RAWDATA_INDEX_ARR_[${COUNT}]=\"false\";\n")
         outfile.write ("REFSEQ_ARR_[${COUNT}]=\"" + info[sample]['refseq'] + "\";\n")
         if re.match(info[sample]['method'], "haloplex"):
@@ -362,6 +461,7 @@ with (open(output, mode = 'w'))as outfile:
             outfile.write ("SELECTIONFILE_ARR_[${COUNT}]=\"$FILE_PATH/refFiles/" + info[sample]['design'] + "_Amplicons.bed" + "\";\n")
         else:
             outfile.write ("SELECTIONFILE_ARR_[${COUNT}]=\"$FILE_PATH/refFiles/" + info[sample]['design'] + ".bed" + "\";\n")
+
         outfile.write ("NORMAL_SAMPLEID_ARR_[${COUNT}]=\"" + info[sample]['normal'] + "\";\n")
         outfile.write ("HOTSPOTFILE_ARR_[${COUNT}]=\"" + info[sample]['hotspot'] + "\";\n")
         outfile.write ("AMPLIFICATIONFILE_ARR_[${COUNT}]=\"" + info[sample]['amplification'] + "\";\n")
@@ -372,14 +472,3 @@ with (open(output, mode = 'w'))as outfile:
         outfile.write ("\n")
     if not outfile.closed:
         outfile.close()
-
-with open(jsonPath + experiment +".json", mode="w") as json_output:
-    for sample in sorted(info):
-        json_output.write(str(
-            {'experiment.wp': "WP1",
-             'experiment.prep': info[sample]['type'].upper(),
-             'experiment.method': info[sample]['method'],
-             'experiment.user': user,
-             'experiment.rerun': rerun,
-             'experiment.tissue': info[sample]['tissue'],
-             'experiment.sample': sample}) + "\n")
