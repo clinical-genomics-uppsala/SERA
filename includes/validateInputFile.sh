@@ -78,7 +78,7 @@ for i in $(seq 0 $NUMBEROFSAMPLES); do
 			fi
 		elif [[ $PLATFORM = "Illumina" ]]; then
 			if [[ ! -e ${1} ]]; then fileioerror ${1}; ERROR=1;
-			elif [[ -e ${1} && "`file -ib ${1} | awk '{print $1}'`" != "application/x-gzip;" ]]; then settingserror "Illumina data expected in gzip format for ${SAMPLEID_ARR_[${i}]}"; ERROR=1;
+			elif [[ -e ${1} && ("`file -ib ${1} | awk '{print $1}'`" != "application/x-gzip;" && "`file -ib ${1} | awk '{print $1}'`" != "application/gzip;") ]]; then test=$(file -ib ${1} | awk '{print $1}');settingserror "Illumina ${test} data expected in gzip format for ${SAMPLEID_ARR_[${i}]}: ${1}"; ERROR=1;
 			fi
 		fi
 	}
